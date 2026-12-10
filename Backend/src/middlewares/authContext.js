@@ -18,23 +18,20 @@ function createAuthContext({ req }) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const id = Number(payload.sub);
-    const validId =
-      typeof payload.sub === "string" &&
-      /^[1-9]\d*$/.test(payload.sub) &&
-      Number.isSafeInteger(id);
+    const validId = typeof payload.sub === "string" && /^[1-9]\d*$/.test(payload.sub);
+    const role = typeof payload.role === "string" ? payload.role.toUpperCase() : "";
     const validRole =
-      (payload.type === "staff" && STAFF_ROLES.has(payload.role)) ||
-      (payload.type === "member" && payload.role === "MEMBER");
+      payload.type === "staff" && STAFF_ROLES.has(role);
     if (!validId || !validRole) {
       throw new Error("Invalid token claims.");
     }
     return {
       user: {
-        id,
-        role: payload.role,
+        id: payload.sub,
+        role,
         type: payload.type
-      }
+      },
+      ipAddress: req.ip || null
     };
   } catch (error) {
     throw new GraphQLError("Invalid or expired authentication token.", {

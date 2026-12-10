@@ -1,229 +1,164 @@
-CREATE DATABASE IF NOT EXISTS warnet_db
+CREATE DATABASE IF NOT EXISTS xdy_billing
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE warnet_db;
+USE xdy_billing;
 
 CREATE TABLE IF NOT EXISTS roles (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(50) NOT NULL UNIQUE,
-  description TEXT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
+  id_role TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nama_role VARCHAR(30) NOT NULL UNIQUE,
+  deskripsi VARCHAR(150),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-INSERT IGNORE INTO roles (name, description) VALUES
-  ('ADMIN', 'Administrator sistem penuh'),
-  ('OPERATOR', 'Operator dan kasir warnet'),
-  ('TEKNISI', 'Teknisi perawatan komputer dan jaringan'),
-  ('OWNER', 'Pemilik warnet');
+INSERT IGNORE INTO roles (nama_role, deskripsi) VALUES
+  ('ADMIN', 'Administrator sistem'),
+  ('OPERATOR', 'Operator dan kasir'),
+  ('TEKNISI', 'Teknisi komputer'),
+  ('OWNER', 'Pemilik usaha');
+
+CREATE TABLE IF NOT EXISTS computer_types (
+  id_type INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nama_type VARCHAR(30) NOT NULL UNIQUE,
+  deskripsi TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO computer_types (nama_type, deskripsi) VALUES
+  ('REGULER', 'Area standar untuk browsing, tugas, dan game ringan'),
+  ('VIP', 'Area gaming spesifikasi menengah ke atas dengan kenyamanan ekstra'),
+  ('VVIP', 'Ruangan privat dengan spesifikasi flagship dan kursi premium');
 
 CREATE TABLE IF NOT EXISTS users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  role_id INT NOT NULL,
-  username VARCHAR(100) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL,
-  full_name VARCHAR(150) NOT NULL,
-  email VARCHAR(150),
-  phone VARCHAR(30),
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (role_id) REFERENCES roles(id)
-);
-
-CREATE TABLE IF NOT EXISTS members (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  member_code VARCHAR(30) NOT NULL UNIQUE,
-  username VARCHAR(100) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL,
-  full_name VARCHAR(150) NOT NULL,
-  phone VARCHAR(30),
-  email VARCHAR(150),
-  balance DECIMAL(15,2) DEFAULT 0,
-  remaining_minutes INT DEFAULT 0,
-  points INT DEFAULT 0,
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS zones (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  code VARCHAR(20) NOT NULL UNIQUE,
-  name VARCHAR(100) NOT NULL,
-  hourly_rate DECIMAL(15,2) NOT NULL,
-  description TEXT,
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-INSERT IGNORE INTO zones (code, name, hourly_rate, description) VALUES
-  ('REG', 'Reguler Zone', 5000.00, 'PC standar untuk browsing dan game ringan'),
-  ('VIP', 'VIP Gaming Zone', 8000.00, 'PC spesifikasi tinggi monitor 144Hz+'),
-  ('VVIP', 'Private / Bootcamp Room', 12000.00, 'Ruangan khusus tim esports');
+  id_user BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_role TINYINT UNSIGNED NOT NULL,
+  nama_lengkap VARCHAR(100) NOT NULL,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_users_role FOREIGN KEY (id_role)
+    REFERENCES roles (id_role) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_users_role (id_role),
+  INDEX idx_users_status (status)
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS computers (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  zone_id INT NOT NULL,
-  pc_code VARCHAR(20) NOT NULL UNIQUE,
-  pc_name VARCHAR(100) NOT NULL,
-  ip_address VARCHAR(45),
-  mac_address VARCHAR(50),
-  specifications TEXT,
-  status ENUM('TERSEDIA', 'DIGUNAKAN', 'MAINTENANCE', 'OFFLINE') DEFAULT 'TERSEDIA',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (zone_id) REFERENCES zones(id)
-);
+  id_computer BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_type INT UNSIGNED NOT NULL,
+  kode_computer VARCHAR(20) NOT NULL UNIQUE,
+  spesifikasi TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'TERSEDIA',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_computers_type FOREIGN KEY (id_type)
+    REFERENCES computer_types (id_type) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_computers_type_status (id_type, status)
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS billing_packages (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  zone_id INT NOT NULL,
-  code VARCHAR(30) NOT NULL UNIQUE,
-  name VARCHAR(100) NOT NULL,
-  duration_minutes INT NOT NULL,
-  price DECIMAL(15,2) NOT NULL,
-  is_member_only BOOLEAN DEFAULT FALSE,
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (zone_id) REFERENCES zones(id)
-);
+CREATE TABLE IF NOT EXISTS customers (
+  id_customer BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nama_customer VARCHAR(100) NOT NULL,
+  no_telepon VARCHAR(20),
+  kode_member VARCHAR(30) UNIQUE,
+  status_member TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_customers_name (nama_customer)
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS vouchers (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  package_id INT NOT NULL,
-  created_by INT NOT NULL,
-  voucher_code VARCHAR(30) NOT NULL UNIQUE,
-  duration_minutes INT NOT NULL,
-  price DECIMAL(15,2) NOT NULL,
-  status ENUM('TERSEDIA', 'TERPAKAI', 'KADALUARSA') DEFAULT 'TERSEDIA',
-  used_at TIMESTAMP NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (package_id) REFERENCES billing_packages(id),
-  FOREIGN KEY (created_by) REFERENCES users(id)
-);
+CREATE TABLE IF NOT EXISTS packages (
+  id_package BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_type INT UNSIGNED NOT NULL,
+  nama_paket VARCHAR(60) NOT NULL,
+  jenis_tarif VARCHAR(20) NOT NULL,
+  durasi_menit INT UNSIGNED NOT NULL,
+  harga DECIMAL(12,2) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
+  deskripsi VARCHAR(255),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_packages_type FOREIGN KEY (id_type)
+    REFERENCES computer_types (id_type) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_packages_type_status (id_type, status)
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS operator_shifts (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  end_time TIMESTAMP NULL,
-  starting_cash DECIMAL(15,2) DEFAULT 0,
-  ending_cash DECIMAL(15,2) DEFAULT 0,
-  system_expected_cash DECIMAL(15,2) DEFAULT 0,
-  notes TEXT,
-  status ENUM('BUKA', 'TUTUP') DEFAULT 'BUKA',
-  FOREIGN KEY (user_id) REFERENCES users(id)
-);
+CREATE TABLE IF NOT EXISTS sessions (
+  id_session BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_computer BIGINT UNSIGNED NOT NULL,
+  id_package BIGINT UNSIGNED NULL,
+  id_customer BIGINT UNSIGNED NULL,
+  id_operator BIGINT UNSIGNED NOT NULL,
+  waktu_mulai DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  waktu_selesai DATETIME NULL,
+  durasi_menit INT UNSIGNED NOT NULL DEFAULT 0,
+  jenis_tarif_snapshot VARCHAR(20) NOT NULL,
+  harga_snapshot DECIMAL(12,2) NOT NULL,
+  durasi_paket_snapshot INT UNSIGNED NOT NULL DEFAULT 0,
+  total_biaya DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
+  catatan VARCHAR(255),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_sessions_computer FOREIGN KEY (id_computer)
+    REFERENCES computers (id_computer) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_sessions_package FOREIGN KEY (id_package)
+    REFERENCES packages (id_package) ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT fk_sessions_customer FOREIGN KEY (id_customer)
+    REFERENCES customers (id_customer) ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT fk_sessions_operator FOREIGN KEY (id_operator)
+    REFERENCES users (id_user) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_sessions_status_start (status, waktu_mulai),
+  INDEX idx_sessions_computer (id_computer),
+  INDEX idx_sessions_customer (id_customer)
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS billing_sessions (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  session_number VARCHAR(50) NOT NULL UNIQUE,
-  computer_id INT NOT NULL,
-  member_id INT NULL,
-  voucher_id INT NULL,
-  package_id INT NULL,
-  operator_id INT NOT NULL,
-  billing_type ENUM('PRABAYAR', 'OPEN_BILLING', 'MEMBER_BALANCE') NOT NULL,
-  start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  end_time TIMESTAMP NULL,
-  duration_minutes INT DEFAULT 0,
-  total_billing_cost DECIMAL(15,2) DEFAULT 0,
-  status ENUM('AKTIF', 'SELESAI', 'DIBATALKAN') DEFAULT 'AKTIF',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (computer_id) REFERENCES computers(id),
-  FOREIGN KEY (member_id) REFERENCES members(id),
-  FOREIGN KEY (voucher_id) REFERENCES vouchers(id),
-  FOREIGN KEY (package_id) REFERENCES billing_packages(id),
-  FOREIGN KEY (operator_id) REFERENCES users(id)
-);
-
-CREATE TABLE IF NOT EXISTS session_extensions (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  billing_session_id INT NOT NULL,
-  package_id INT NULL,
-  added_minutes INT NOT NULL,
-  additional_cost DECIMAL(15,2) NOT NULL,
-  extended_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (billing_session_id) REFERENCES billing_sessions(id),
-  FOREIGN KEY (package_id) REFERENCES billing_packages(id)
-);
-
-CREATE TABLE IF NOT EXISTS fb_categories (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL UNIQUE,
-  description TEXT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS fb_items (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  category_id INT NOT NULL,
-  code VARCHAR(30) NOT NULL UNIQUE,
-  name VARCHAR(150) NOT NULL,
-  stock INT DEFAULT 0,
-  minimum_stock INT DEFAULT 5,
-  price DECIMAL(15,2) NOT NULL,
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (category_id) REFERENCES fb_categories(id)
-);
-
-CREATE TABLE IF NOT EXISTS fb_orders (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  order_number VARCHAR(50) NOT NULL UNIQUE,
-  billing_session_id INT NULL,
-  computer_id INT NULL,
-  operator_id INT NOT NULL,
-  order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  total_amount DECIMAL(15,2) DEFAULT 0,
-  payment_status ENUM('BELUM_BAYAR', 'LUNAS') DEFAULT 'BELUM_BAYAR',
-  FOREIGN KEY (billing_session_id) REFERENCES billing_sessions(id),
-  FOREIGN KEY (computer_id) REFERENCES computers(id),
-  FOREIGN KEY (operator_id) REFERENCES users(id)
-);
-
-CREATE TABLE IF NOT EXISTS fb_order_details (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  fb_order_id INT NOT NULL,
-  fb_item_id INT NOT NULL,
-  quantity INT NOT NULL,
-  unit_price DECIMAL(15,2) NOT NULL,
-  subtotal DECIMAL(15,2) NOT NULL,
-  FOREIGN KEY (fb_order_id) REFERENCES fb_orders(id),
-  FOREIGN KEY (fb_item_id) REFERENCES fb_items(id)
-);
-
-CREATE TABLE IF NOT EXISTS pc_maintenances (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  computer_id INT NOT NULL,
-  reported_by INT NOT NULL,
-  technician_id INT NULL,
-  issue_description TEXT NOT NULL,
-  action_taken TEXT,
-  cost DECIMAL(15,2) DEFAULT 0,
-  status ENUM('DILAPORKAN', 'DIPERBAIKI', 'SELESAI') DEFAULT 'DILAPORKAN',
-  reported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  resolved_at TIMESTAMP NULL,
-  FOREIGN KEY (computer_id) REFERENCES computers(id),
-  FOREIGN KEY (reported_by) REFERENCES users(id),
-  FOREIGN KEY (technician_id) REFERENCES users(id)
-);
+CREATE TABLE IF NOT EXISTS transactions (
+  id_transaction BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_session BIGINT UNSIGNED NOT NULL UNIQUE,
+  id_operator BIGINT UNSIGNED NOT NULL,
+  no_invoice VARCHAR(50) NOT NULL UNIQUE,
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  diskon DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_bayar DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'BELUM_BAYAR',
+  tanggal_transaksi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  paid_at DATETIME NULL,
+  CONSTRAINT fk_transactions_session FOREIGN KEY (id_session)
+    REFERENCES sessions (id_session) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_transactions_operator FOREIGN KEY (id_operator)
+    REFERENCES users (id_user) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_transactions_status_date (status, tanggal_transaksi)
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS payments (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  payment_number VARCHAR(50) NOT NULL UNIQUE,
-  shift_id INT NOT NULL,
-  billing_session_id INT NULL,
-  fb_order_id INT NULL,
-  member_id INT NULL,
-  payment_type ENUM('BILLING', 'FNB', 'TOPUP_MEMBER', 'GABUNGAN') NOT NULL,
-  payment_method ENUM('TUNAI', 'QRIS', 'TRANSFER') DEFAULT 'TUNAI',
-  amount DECIMAL(15,2) NOT NULL,
-  paid_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (shift_id) REFERENCES operator_shifts(id),
-  FOREIGN KEY (billing_session_id) REFERENCES billing_sessions(id),
-  FOREIGN KEY (fb_order_id) REFERENCES fb_orders(id),
-  FOREIGN KEY (member_id) REFERENCES members(id)
-);
+  id_payment BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_transaction BIGINT UNSIGNED NOT NULL,
+  id_operator BIGINT UNSIGNED NOT NULL,
+  metode_pembayaran VARCHAR(20) NOT NULL,
+  jumlah_dibayar DECIMAL(12,2) NOT NULL,
+  uang_diterima DECIMAL(12,2) NOT NULL DEFAULT 0,
+  kembalian DECIMAL(12,2) NOT NULL DEFAULT 0,
+  tanggal_bayar DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_payments_transaction FOREIGN KEY (id_transaction)
+    REFERENCES transactions (id_transaction) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_payments_operator FOREIGN KEY (id_operator)
+    REFERENCES users (id_user) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_payments_transaction_date (id_transaction, tanggal_bayar)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id_log BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_user BIGINT UNSIGNED NOT NULL,
+  aktivitas VARCHAR(100) NOT NULL,
+  tabel_referensi VARCHAR(50),
+  id_referensi VARCHAR(50),
+  keterangan TEXT,
+  ip_address VARCHAR(45),
+  waktu TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_activity_logs_user FOREIGN KEY (id_user)
+    REFERENCES users (id_user) ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_activity_logs_user_time (id_user, waktu),
+  INDEX idx_activity_logs_reference (tabel_referensi, id_referensi)
+) ENGINE=InnoDB;

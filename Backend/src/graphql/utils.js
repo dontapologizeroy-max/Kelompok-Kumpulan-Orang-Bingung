@@ -1,13 +1,18 @@
 const { GraphQLError } = require("graphql");
 
 function parseId(value, label = "id") {
-  const id = Number(value);
-  if (!Number.isSafeInteger(id) || id < 1) {
+  const rawId = String(value);
+  if (!/^[1-9]\d*$/.test(rawId)) {
     throw new GraphQLError(`${label} must be a positive integer.`, {
       extensions: { code: "BAD_USER_INPUT" }
     });
   }
-  return id;
+  if (BigInt(rawId) > 18446744073709551615n) {
+    throw new GraphQLError(`${label} is outside the supported range.`, {
+      extensions: { code: "BAD_USER_INPUT" }
+    });
+  }
+  return rawId;
 }
 
 function notFound(entity) {

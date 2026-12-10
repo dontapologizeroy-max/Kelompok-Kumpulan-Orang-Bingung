@@ -1,60 +1,53 @@
-# Warnet Management GraphQL API
+# Billing Backend
 
-GraphQL API for the warnet management system, built with Node.js, Express,
-Apollo Server, Sequelize, and MySQL.
-
-## Requirements
-
-- Node.js 20 or newer
-- MySQL 8
+GraphQL API for the billing schema shown in the ERD, built with Node.js,
+Express, Apollo Server, Sequelize, and MySQL 8.
 
 ## Setup
 
-1. Install dependencies:
-
-   ```sh
-   npm install
-   ```
-
-2. Create the database tables and seed the built-in roles and default zones:
+1. Install dependencies with `npm install`.
+2. Create the database and tables from the backend directory:
 
    ```sh
    mysql -u root -p < database/schema.sql
    ```
 
-3. Copy `.env.example` to `.env`, then set the MySQL connection values and a
-   long random `JWT_SECRET`.
-
-4. Create the first administrator. Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and
-   `ADMIN_FULL_NAME` in the environment first:
+   The script creates the `xdy_billing` database and seeds the built-in staff
+   roles. It is intended for a fresh database; back up existing data before
+   replacing an older schema.
+3. Copy `.env.example` to `.env`. Set the MySQL credentials and a strong,
+   private `JWT_SECRET`.
+4. Create the first administrator by setting `ADMIN_USERNAME`,
+   `ADMIN_PASSWORD`, and `ADMIN_FULL_NAME`, then run:
 
    ```sh
    npm run create-admin
    ```
+5. Start the API with `npm run dev`. The endpoint is
+   `http://localhost:4000/graphql`.
 
-5. Start the server:
+The backend does not run schema synchronization on startup. Apply reviewed SQL
+changes explicitly before starting the API.
 
-   ```sh
-   npm run dev
-   ```
+## API workflow
 
-The GraphQL endpoint is `http://localhost:4000/graphql`. Database schema
-synchronization is intentionally not run automatically; use the reviewed SQL
-script instead.
+1. An administrator creates computer types, computers, staff accounts, and
+   billing packages.
+2. Staff sign in with `loginStaff` and send the returned bearer token in the
+   `Authorization` header.
+3. An operator registers or selects a customer and starts a session on an
+   available computer. The API snapshots the package/tariff and marks the
+   computer as in use.
+4. `stopSession` closes the session, calculates the charge, marks the computer
+   available, and creates a pending invoice transaction. Package sessions use
+   the snapshotted package price; sessions without a package use the hourly
+   snapshotted rate, rounded to the nearest cent.
+5. `createPayment` records full or partial payment. When the invoice is fully
+   paid its status changes to `LUNAS`.
+6. Relevant changes are written to `activity_logs`; authorized staff can read
+   the audit log and transaction records through GraphQL queries.
 
-## Implemented areas
+Status and payment-method fields are stored as `VARCHAR`, validated in the
+backend, and are not database enum columns.
 
-- Staff and member login, JWT authentication, and role-based authorization
-- Member registration, profile and balance/loyalty lookup
-- Zone, PC, and billing-package management
-- Prepaid packages, vouchers, member top-ups, and PC billing sessions
-- F&B inventory and orders, including session-end combined payments
-- PC maintenance tickets and technician assignment
-- Cashier shifts, revenue and PC occupancy reports
-- PDF and Excel report exports through `exportRevenueReport` and
-  `exportOccupancyReport`
-
-Run the backend tests with `npm test` from this directory.
-
-See [GRAPHQL_TEST_QUERIES.md](./GRAPHQL_TEST_QUERIES.md) for copy-ready
-GraphQL operations and JSON variables for every query and mutation.
+Run the backend tests with `npm test`.

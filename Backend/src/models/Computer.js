@@ -2,19 +2,20 @@ module.exports = (sequelize, DataTypes) =>
   sequelize.define(
     "Computer",
     {
-      id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-      zoneId: { type: DataTypes.INTEGER, allowNull: false, field: "zone_id" },
-      pcCode: { type: DataTypes.STRING(20), allowNull: false, unique: true, field: "pc_code" },
-      pcName: { type: DataTypes.STRING(100), allowNull: false, field: "pc_name" },
-      ipAddress: { type: DataTypes.STRING(45), field: "ip_address" },
-      macAddress: { type: DataTypes.STRING(50), field: "mac_address" },
-      specifications: DataTypes.TEXT,
+      id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true, field: "id_computer" },
+      typeId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: "id_type" },
+      code: { type: DataTypes.STRING(20), allowNull: false, unique: true, field: "kode_computer" },
+      specifications: { type: DataTypes.TEXT, field: "spesifikasi" },
       status: {
-        type: DataTypes.ENUM("TERSEDIA", "DIGUNAKAN", "MAINTENANCE", "OFFLINE"),
-        defaultValue: "TERSEDIA"
+        type: DataTypes.STRING(20),
+        allowNull: false,
+        defaultValue: "TERSEDIA",
+        validate: {
+          isIn: [["TERSEDIA", "DIGUNAKAN", "MAINTENANCE", "OFFLINE"]]
+        }
       },
       createdAt: { type: DataTypes.DATE, field: "created_at" },
       updatedAt: { type: DataTypes.DATE, field: "updated_at" }
     },
-    { tableName: "computers" }
+    { tableName: "computers", timestamps: false }
   );

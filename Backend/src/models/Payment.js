@@ -2,24 +2,24 @@ module.exports = (sequelize, DataTypes) =>
   sequelize.define(
     "Payment",
     {
-      id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-      paymentNumber: { type: DataTypes.STRING(50), allowNull: false, unique: true, field: "payment_number" },
-      shiftId: { type: DataTypes.INTEGER, allowNull: false, field: "shift_id" },
-      billingSessionId: { type: DataTypes.INTEGER, field: "billing_session_id" },
-      fbOrderId: { type: DataTypes.INTEGER, field: "fb_order_id" },
-      memberId: { type: DataTypes.INTEGER, field: "member_id" },
-      paymentType: {
-        type: DataTypes.ENUM("BILLING", "FNB", "TOPUP_MEMBER", "GABUNGAN"),
-        allowNull: false,
-        field: "payment_type"
-      },
-      paymentMethod: {
-        type: DataTypes.ENUM("TUNAI", "QRIS", "TRANSFER"),
-        defaultValue: "TUNAI",
-        field: "payment_method"
-      },
-      amount: { type: DataTypes.DECIMAL(15, 2), allowNull: false },
-      paidAt: { type: DataTypes.DATE, field: "paid_at", defaultValue: DataTypes.NOW }
+      id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true, field: "id_payment" },
+      transactionId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: "id_transaction" },
+      operatorId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: "id_operator" },
+      paymentMethod: { type: DataTypes.STRING(20), allowNull: false, field: "metode_pembayaran" },
+      amount: { type: DataTypes.DECIMAL(12, 2), allowNull: false, validate: { min: 0.01 }, field: "jumlah_dibayar" },
+      amountReceived: { type: DataTypes.DECIMAL(12, 2), allowNull: false, defaultValue: 0, field: "uang_diterima" },
+      changeAmount: { type: DataTypes.DECIMAL(12, 2), allowNull: false, defaultValue: 0, field: "kembalian" },
+      paymentDate: { type: DataTypes.DATE, allowNull: false, field: "tanggal_bayar" }
     },
-    { tableName: "payments", timestamps: false }
+    {
+      tableName: "payments",
+      timestamps: false,
+      validate: {
+        paymentMethodIsSupported() {
+          if (!["TUNAI", "QRIS", "TRANSFER"].includes(this.paymentMethod)) {
+            throw new Error("Payment method must be TUNAI, QRIS, or TRANSFER.");
+          }
+        }
+      }
+    }
   );

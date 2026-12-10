@@ -17,6 +17,9 @@ async function createAdmin() {
   if (!ADMIN_USERNAME.trim() || !ADMIN_FULL_NAME.trim()) {
     throw new Error("ADMIN_USERNAME and ADMIN_FULL_NAME cannot be empty.");
   }
+  if (ADMIN_USERNAME.trim().length > 50 || ADMIN_FULL_NAME.trim().length > 100) {
+    throw new Error("ADMIN_USERNAME or ADMIN_FULL_NAME exceeds its maximum length.");
+  }
 
   await sequelize.authenticate();
   const adminRole = await Role.findOne({ where: { name: "ADMIN" } });
@@ -30,9 +33,11 @@ async function createAdmin() {
   await User.create({
     roleId: adminRole.id,
     username: ADMIN_USERNAME.trim(),
-    password: await bcrypt.hash(ADMIN_PASSWORD, 12),
+    passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12),
     fullName: ADMIN_FULL_NAME.trim(),
-    isActive: true
+    status: "AKTIF",
+    createdAt: new Date(),
+    updatedAt: new Date()
   });
   console.log(`Created initial administrator "${ADMIN_USERNAME.trim()}".`);
 }
